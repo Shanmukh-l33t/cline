@@ -289,6 +289,8 @@ export function createInteractiveSessionRuntime(input: {
 			toolPolicies: input.config.toolPolicies,
 			interactive: true,
 			initialMessages: initial,
+			// Let the Hub load the saved history instead of sending it in one frame.
+			resumeFromStore: true,
 			localRuntime: {
 				onTeamRestored: () => {},
 			},

@@ -869,6 +869,27 @@ describe("createInteractiveSessionRuntime", () => {
 		);
 	});
 
+	it("asks the host to resume a saved transcript from its store", async () => {
+		const manager = makeManager();
+		manager.get.mockResolvedValue(createManifest("saved-1"));
+		const messages: Message[] = [
+			{ role: "user", content: [{ type: "text", text: "saved history" }] },
+		];
+		loadInteractiveResumeMessagesMock.mockResolvedValue(messages);
+		const runtime = await makeRuntime(manager);
+
+		await runtime.ensureReady();
+		await runtime.resumeSession("saved-1");
+
+		expect(manager.start).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				config: expect.objectContaining({ sessionId: "saved-1" }),
+				initialMessages: messages,
+				resumeFromStore: true,
+			}),
+		);
+	});
+
 	it("keeps explicit empty restarts eager for config-driven restarts", async () => {
 		let startCount = 0;
 		const manager = {

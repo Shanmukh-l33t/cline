@@ -584,6 +584,10 @@ export interface HubRuntimeHostOptions {
 	telemetry?: ITelemetryService;
 }
 
+function isUnsupportedCommandError(error: unknown): boolean {
+	return (error as { code?: unknown })?.code === "unsupported_command";
+}
+
 function mapStatus(
 	status: HubSessionRecord["status"] | undefined,
 ): SessionStatus {
@@ -875,8 +879,8 @@ export class HubRuntimeHost implements RuntimeHost {
 		);
 		const plannedSessionId =
 			input.config.sessionId?.trim() || createSessionId();
-		const sendCreateCommand = () =>
-			this.client.command("session.create", {
+		const sendStartCommand = (command: "session.create" | "session.resume") =>
+			this.client.command(command, {
 				workspaceRoot: input.config.workspaceRoot?.trim() || input.config.cwd,
 				cwd: input.config.cwd,
 				sessionConfig: toJsonRecord(
@@ -901,11 +905,29 @@ export class HubRuntimeHost implements RuntimeHost {
 							plugins: toJsonRecord(input.plugins as Record<string, unknown>),
 						}
 					: {}),
-				initialMessages: input.initialMessages,
+				// `session.resume` makes the Hub load the saved history itself, so
+				// an oversized transcript never crosses the socket in one frame.
+				...(command === "session.create"
+					? { initialMessages: input.initialMessages }
+					: {}),
 				...(input.initialCompactionState
 					? { initialCompactionState: input.initialCompactionState }
 					: {}),
 			});
+		const sendCreateCommand = async () => {
+			// Only a Hub that predates `session.resume` may fall back to sending
+			// the transcript inline; any other resume failure is a real error.
+			if (input.resumeFromStore) {
+				try {
+					return await sendStartCommand("session.resume");
+				} catch (error) {
+					if (!isUnsupportedCommandError(error)) {
+						throw error;
+					}
+				}
+			}
+			return await sendStartCommand("session.create");
+		};
 		this.registerPlannedSession(
 			plannedSessionId,
 			capabilities,
