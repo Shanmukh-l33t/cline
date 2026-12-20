@@ -85,6 +85,30 @@ describe("MCP management completion", () => {
 		);
 	});
 
+	it("redacts MCP header values in the installed server list", async () => {
+		const catalog = {
+			settingsPath: "/hub/settings.json",
+			hasSettingsFile: true,
+			servers: [
+				{
+					name: "remote",
+					transportType: "streamableHttp",
+					url: "https://example.test/mcp",
+					env: { YANDEX_METRIKA_TOKEN: "secret-env-value" },
+					headers: { Authorization: "Bearer secret-token-value" },
+					disabled: false,
+				},
+			],
+		};
+		invoke.mockResolvedValue(catalog);
+		await act(async () => root.render(<McpServersContent chrome="embedded" />));
+		await act(async () => vi.advanceTimersByTimeAsync(0));
+		expect(container.textContent).toContain("Authorization=[REDACTED]");
+		expect(container.textContent).toContain("YANDEX_METRIKA_TOKEN=[REDACTED]");
+		expect(container.textContent).not.toContain("secret-token-value");
+		expect(container.textContent).not.toContain("secret-env-value");
+	});
+
 	it("waits for a queued toggle beyond the normal deadline and applies its completion", async () => {
 		const server = {
 			name: "remote",
