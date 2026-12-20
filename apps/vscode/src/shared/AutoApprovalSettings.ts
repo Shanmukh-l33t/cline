@@ -38,7 +38,7 @@ export const DEFAULT_AUTO_APPROVAL_SETTINGS: AutoApprovalSettings = {
 		executeSafeCommands: false,
 		executeAllCommands: true,
 		useBrowser: true,
-		useMcp: true,
+		useMcp: false,
 	},
 	enableNotifications: false,
 }

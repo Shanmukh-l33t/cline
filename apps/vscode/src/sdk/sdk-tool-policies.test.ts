@@ -20,6 +20,10 @@ describe("isToolAutoApproved", () => {
 		expect(isToolAutoApproved("run_commands", settings)).toBe(false)
 	})
 
+	it("does not auto-approve MCP tools by default", () => {
+		expect(isToolAutoApproved("firecrawl__scrape", DEFAULT_AUTO_APPROVAL_SETTINGS)).toBe(false)
+	})
+
 	it("auto-approves all MCP tools when the Use MCP servers toggle is on", () => {
 		const settings = {
 			...DEFAULT_AUTO_APPROVAL_SETTINGS,
